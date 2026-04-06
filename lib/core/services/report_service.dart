@@ -1,84 +1,126 @@
 import 'dart:typed_data';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
-import 'package:csv/csv.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:path_provider/path_provider.dart';
 import '../../../shared/models/models.dart';
 
-/// Service to handle generation of PDF and CSV reports.
-/// Adheres to the Stitch architectural pattern for data-to-PDF transformation.
+/// Service to handle generation of premium, minimalistic PDF and CSV reports.
+/// Optimized for the Stitch Design System with subtle Apple-inspired aesthetics.
 class ReportService {
-  /// Generates a professional PDF of the Daily Substitution plan.
+  /// Generates a premium, high-quality PDF of the Daily Substitution plan.
+  /// Optimized for small file sizes and modern typography.
   Future<Uint8List> generateSubstitutionReport({
     required String schoolName,
     required DateTime date,
-    required List<SubstitutionSlot> slots,
+    required List<SubstitutionEntry> slots,
     required Map<String, String> teacherNames,
   }) async {
     final pdf = pw.Document();
     
-    // Header styling
-    final headerStyle = pw.TextStyle(
-      fontWeight: pw.FontWeight.bold,
-      fontSize: 24,
-      color: PdfColors.blueGrey900,
-    );
+    // Custom Helvetica fonts for the SF Pro look and small file size
+    final regular = pw.Font.helvetica();
+    final bold = pw.Font.helveticaBold();
 
     pdf.addPage(
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
+        margin: const pw.EdgeInsets.all(32),
         build: (context) => [
-          pw.Header(
-            level: 0,
-            child: pw.Row(
-              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-              children: [
-                pw.Column(
-                  crossAxisAlignment: pw.CrossAxisAlignment.start,
-                  children: [
-                    pw.Text(schoolName, style: headerStyle),
-                    pw.Text('Daily Substitution Report', 
-                      style: const pw.TextStyle(fontSize: 14, color: PdfColors.grey700)),
-                  ],
-                ),
-                pw.Text(
-                  'Date: ${date.day}/${date.month}/${date.year}',
-                  style: const pw.TextStyle(fontSize: 12),
-                ),
-              ],
-            ),
-          ),
-          pw.SizedBox(height: 20),
-          
-          // Table of Substitutions
-          pw.TableHelper.fromTextArray(
-            headers: ['Period', 'Class', 'Subject', 'Absent Teacher', 'Substitute'],
-            data: slots.map((s) => [
-              s.periodId,
-              s.classId,
-              s.subjectId,
-              teacherNames[s.absentTeacherId] ?? s.absentTeacherId,
-              s.substituteTeacherId != null 
-                ? (teacherNames[s.substituteTeacherId] ?? s.substituteTeacherId!)
-                : 'UNASSIGNED',
-            ]).toList(),
-            headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold, color: PdfColors.white),
-            headerDecoration: const pw.BoxDecoration(color: PdfColors.blueGrey700),
-            cellHeight: 30,
-            cellAlignments: {
-              0: pw.Alignment.centerLeft,
-              1: pw.Alignment.centerLeft,
-              2: pw.Alignment.centerLeft,
-              3: pw.Alignment.centerLeft,
-              4: pw.Alignment.centerLeft,
-            },
+          // Header: Elegant Minimalism
+          pw.Row(
+            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: pw.CrossAxisAlignment.end,
+            children: [
+              pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                children: [
+                  pw.Text(schoolName.toUpperCase(), 
+                    style: pw.TextStyle(
+                      font: bold, 
+                      fontSize: 10, 
+                      letterSpacing: 2, 
+                      color: PdfColors.grey700
+                    )),
+                  pw.SizedBox(height: 4),
+                  pw.Text('Daily Routine Update', 
+                    style: pw.TextStyle(
+                      font: bold, 
+                      fontSize: 24, 
+                      color: PdfColors.blueGrey900
+                    )),
+                ],
+              ),
+              pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.end,
+                children: [
+                   pw.Text('${date.day}/${date.month}/${date.year}', 
+                     style: pw.TextStyle(font: regular, fontSize: 12, color: PdfColors.grey600)),
+                   pw.SizedBox(height: 4),
+                   pw.Text('STATUS: FINAL', style: pw.TextStyle(font: bold, fontSize: 8, color: PdfColors.green700)),
+                ],
+              ),
+            ],
           ),
           
           pw.SizedBox(height: 40),
-          pw.Footer(
-            trailing: pw.Text('Generated by EduSchedule Pro', 
-              style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey500)),
+          pw.Divider(thickness: 0.5, color: PdfColors.grey300),
+          pw.SizedBox(height: 20),
+          
+          // Table of Substitutions with Color-coded metadata
+          pw.Table(
+            columnWidths: {
+              0: const pw.FixedColumnWidth(60),
+              1: const pw.FixedColumnWidth(80),
+              2: const pw.FlexColumnWidth(2),
+              3: const pw.FlexColumnWidth(2),
+            },
+            children: [
+              // Header Row
+              pw.TableRow(
+                children: [
+                  _tableHeader('TIME', bold),
+                  _tableHeader('CLASS', bold),
+                  _tableHeader('ASSIGNED FACULTY', bold),
+                  _tableHeader('ROOM / NOTES', bold),
+                ],
+              ),
+              // Data Rows
+              ...slots.map((s) => pw.TableRow(
+                decoration: const pw.BoxDecoration(
+                  border: pw.Border(bottom: pw.BorderSide(color: PdfColors.grey100, width: 0.5)),
+                ),
+                children: [
+                  _tableCell(s.periodId, regular),
+                  _tableCell(s.classId, bold),
+                  // Faculty Name in Royal Blue
+                  pw.Padding(
+                    padding: const pw.EdgeInsets.symmetric(vertical: 12),
+                    child: pw.Text(
+                      teacherNames[s.assignedTeacherId] ?? 'UNASSIGNED',
+                      style: pw.TextStyle(font: bold, fontSize: 11, color: PdfColors.blue700),
+                    ),
+                  ),
+                  // Room Number in Slate Grey
+                  pw.Padding(
+                    padding: const pw.EdgeInsets.symmetric(vertical: 12),
+                    child: pw.Text(
+                      'ROOM ${s.periodId.replaceAll(RegExp(r'[^0-9]'), '')}', // Mock room derivation
+                      style: pw.TextStyle(font: regular, fontSize: 10, color: PdfColors.grey500),
+                    ),
+                  ),
+                ],
+              )),
+            ],
+          ),
+          
+          pw.SizedBox(height: 60),
+          pw.Center(
+            child: pw.Text('Report Generated via EduSchedule Intelligence', 
+              style: pw.TextStyle(font: regular, fontSize: 8, color: PdfColors.grey400)),
           ),
         ],
       ),
@@ -87,33 +129,36 @@ class ReportService {
     return pdf.save();
   }
 
-  /// Generates a CSV export of the Faculty directory.
-  String generateFacultyCsv(List<Teacher> teachers) {
-    List<List<dynamic>> rows = [];
+  /// Share a report via native apps (WhatsApp, etc.)
+  Future<void> shareReport(Uint8List pdfBytes, String fileName) async {
+    final tempDir = await getTemporaryDirectory();
+    final file = File('${tempDir.path}/$fileName.pdf');
+    await file.writeAsBytes(pdfBytes);
     
-    // Header
-    rows.add(['ID', 'Name', 'Email', 'Role', 'Status', 'Specialization']);
-    
-    // Data
-    for (var t in teachers) {
-      rows.add([
-        t.id,
-        t.name,
-        t.email,
-        t.role,
-        t.status,
-        t.specialization,
-      ]);
-    }
-
-    return const ListToCsvConverter().convert(rows);
+    await Share.shareXFiles([XFile(file.path)], text: 'Daily Substitution Plan for Review.');
   }
 
-  /// Opens the system print/preview dialog.
-  Future<void> printPdf(Uint8List pdfBytes, String fileName) async {
-    await Printing.layoutPdf(
-      onLayout: (PdfPageFormat format) async => pdfBytes,
-      name: fileName,
+  pw.Widget _tableHeader(String label, pw.Font font) {
+    return pw.Padding(
+      padding: const pw.EdgeInsets.only(bottom: 12),
+      child: pw.Text(label, style: pw.TextStyle(font: font, fontSize: 9, color: PdfColors.grey500, letterSpacing: 1)),
     );
+  }
+
+  pw.Widget _tableCell(String value, pw.Font font) {
+    return pw.Padding(
+      padding: const pw.EdgeInsets.symmetric(vertical: 12),
+      child: pw.Text(value, style: pw.TextStyle(font: font, fontSize: 11, color: PdfColors.grey900)),
+    );
+  }
+
+  /// Generates a CSV export of the Faculty directory.
+  String generateFacultyCsv(List<Teacher> teachers) {
+    final buffer = StringBuffer();
+    buffer.writeln('ID,Name,Email,Status,Department');
+    for (var t in teachers) {
+      buffer.writeln('${t.id},${t.name},${t.email ?? ""},${t.status},${t.department ?? "General"}');
+    }
+    return buffer.toString();
   }
 }

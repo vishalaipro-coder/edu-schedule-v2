@@ -79,6 +79,7 @@ class School {
   final String joinCode; // 6-digit code for teachers to join
   final List<Period> periods;
   final SchoolConfig config;
+  final String activeScheduleId;
   final DateTime createdAt;
 
   const School({
@@ -88,6 +89,7 @@ class School {
     required this.joinCode,
     required this.periods,
     required this.config,
+    this.activeScheduleId = 'default',
     required this.createdAt,
   });
 
@@ -106,6 +108,7 @@ class School {
       config: SchoolConfig.fromMap(
         data['config'] as Map<String, dynamic>? ?? {},
       ),
+      activeScheduleId: data['activeScheduleId'] ?? 'default',
       createdAt: (data['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
     );
   }
@@ -116,6 +119,7 @@ class School {
     'joinCode': joinCode,
     'periods': periods.map((p) => p.toMap()).toList(),
     'config': config.toMap(),
+    'activeScheduleId': activeScheduleId,
     'createdAt': Timestamp.fromDate(createdAt),
   };
 }
@@ -440,6 +444,7 @@ class LeaveRequest {
 class SubstitutionEntry {
   final String id;
   final String schoolId;
+  final String scheduleId; // Reference to the specific timetable version
   final String leaveId;
   final String absentTeacherId;
   final String classId;
@@ -455,6 +460,7 @@ class SubstitutionEntry {
   const SubstitutionEntry({
     required this.id,
     required this.schoolId,
+    required this.scheduleId,
     required this.leaveId,
     required this.absentTeacherId,
     required this.classId,
@@ -475,6 +481,7 @@ class SubstitutionEntry {
     return SubstitutionEntry(
       id: doc.id,
       schoolId: data['schoolId'] ?? '',
+      scheduleId: data['scheduleId'] ?? 'default',
       leaveId: data['leaveId'] ?? '',
       absentTeacherId: data['absentTeacherId'] ?? '',
       classId: data['classId'] ?? '',
@@ -491,6 +498,7 @@ class SubstitutionEntry {
 
   Map<String, dynamic> toFirestore() => {
     'schoolId': schoolId,
+    'scheduleId': scheduleId,
     'leaveId': leaveId,
     'absentTeacherId': absentTeacherId,
     'classId': classId,
@@ -508,9 +516,11 @@ class SubstitutionEntry {
     String? assignedTeacherId,
     String? status,
     String? assignmentReason,
+    String? scheduleId,
   }) => SubstitutionEntry(
     id: id,
     schoolId: schoolId,
+    scheduleId: scheduleId ?? this.scheduleId,
     leaveId: leaveId,
     absentTeacherId: absentTeacherId,
     classId: classId,
@@ -523,6 +533,37 @@ class SubstitutionEntry {
     createdAt: createdAt,
     date: date,
   );
+}
+
+/// Represents a distinct timetable version (e.g., 'Summer Schedule').
+class ScheduleVersion {
+  final String id;
+  final String name;
+  final bool isActive;
+  final DateTime createdAt;
+
+  const ScheduleVersion({
+    required this.id,
+    required this.name,
+    this.isActive = false,
+    required this.createdAt,
+  });
+
+  factory ScheduleVersion.fromFirestore(DocumentSnapshot doc) {
+    final data = doc.data() as Map<String, dynamic>;
+    return ScheduleVersion(
+      id: doc.id,
+      name: data['name'] ?? 'Untitled Schedule',
+      isActive: data['isActive'] ?? false,
+      createdAt: (data['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
+    );
+  }
+
+  Map<String, dynamic> toFirestore() => {
+    'name': name,
+    'isActive': isActive,
+    'createdAt': Timestamp.fromDate(createdAt),
+  };
 }
 
 /// An audit log entry for admin actions.

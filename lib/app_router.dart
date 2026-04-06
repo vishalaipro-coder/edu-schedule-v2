@@ -14,6 +14,9 @@ import 'features/leaves/screens/leave_screen.dart';
 import 'features/class_detail/screens/class_detail_screen.dart';
 import 'features/audit/screens/audit_log_screen.dart';
 import 'features/reports/screens/report_dashboard_screen.dart';
+import 'features/faculty/screens/faculty_bulk_import_screen.dart';
+import 'features/timetable/screens/vision_screen.dart';
+import 'features/timetable/screens/vision_review_screen.dart';
 import 'shared/widgets/app_shell.dart';
 
 // ─── Route Names ───
@@ -30,6 +33,9 @@ class AppRoutes {
   static const leaves = '/leaves';
   static const classDetail = '/class-detail';
   static const auditLog = '/audit-log';
+  static const facultyBulkImport = '/faculty/bulk-import';
+  static const vision = '/vision';
+  static const visionReview = '/vision-review';
 }
 
 // ─── Shell Navigation Key ───
@@ -90,6 +96,17 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 const NoTransitionPage(child: ReportDashboardScreen()),
           ),
           GoRoute(
+            path: AppRoutes.vision,
+            pageBuilder: (context, state) =>
+                NoTransitionPage(child: const TimetableVisionScreen()),
+          ),
+          GoRoute(
+            path: AppRoutes.visionReview,
+            pageBuilder: (context, state) => NoTransitionPage(
+              child: TimetableReviewScreen(data: state.extra as Map<String, dynamic>),
+            ),
+          ),
+          GoRoute(
             path: AppRoutes.settings,
             pageBuilder: (context, state) =>
                 const NoTransitionPage(child: SettingsScreen()),
@@ -101,6 +118,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.leaves,
         builder: (context, state) => const LeaveScreen(),
+      ),
+       GoRoute(
+        path: AppRoutes.facultyBulkImport,
+        builder: (context, state) => const FacultyBulkImportScreen(),
       ),
       GoRoute(
         path: AppRoutes.classDetail,

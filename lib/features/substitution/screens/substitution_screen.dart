@@ -201,6 +201,18 @@ class _SubstitutionScreenState extends ConsumerState<SubstitutionScreen> {
             ),
           ),
 
+          // ─── Candidates Overlay (Draggable Base) ───
+          SliverToBoxAdapter(
+            child: teachersAsync.when(
+              data: (teachers) => _CandidateTray(
+                theme: theme,
+                teachers: teachers,
+              ),
+              loading: () => const SizedBox(height: 90),
+              error: (_, __) => const SizedBox(height: 90),
+            ),
+          ),
+
           // ─── Unassigned Section ───
           SliverToBoxAdapter(
             child: Padding(
@@ -294,6 +306,7 @@ class _SubstitutionScreenState extends ConsumerState<SubstitutionScreen> {
                         isAssigned: false,
                         onAssign: () =>
                             _showAssignModal(context, ref, slot, teachers),
+                        onDrop: (t) => _performDirectAssignment(ref, slot, t),
                       );
                     }
 
@@ -325,6 +338,7 @@ class _SubstitutionScreenState extends ConsumerState<SubstitutionScreen> {
                       isAssigned: true,
                       onAssign: () =>
                           _showAssignModal(context, ref, slot, teachers),
+                      onDrop: (t) => _performDirectAssignment(ref, slot, t),
                     );
                   },
                 ),
@@ -413,6 +427,20 @@ class _SubstitutionScreenState extends ConsumerState<SubstitutionScreen> {
           ),
         ),
       );
+    }
+  }
+
+  Future<void> _performDirectAssignment(
+      WidgetRef ref, SubstitutionEntry slot, Teacher teacher) async {
+    try {
+      await ref.read(firestoreServiceProvider).assignSubstitute(
+            slot.schoolId,
+            slot.id,
+            teacher.id,
+            'Manual drag-and-drop assignment',
+          );
+    } catch (e) {
+      // Error handling...
     }
   }
 
@@ -736,6 +764,7 @@ class _SubstitutionCard extends StatelessWidget {
   final Map<String, String> teacherNames;
   final bool isAssigned;
   final VoidCallback? onAssign;
+  final Function(Teacher)? onDrop;
 
   const _SubstitutionCard({
     required this.theme,
@@ -743,6 +772,7 @@ class _SubstitutionCard extends StatelessWidget {
     required this.teacherNames,
     required this.isAssigned,
     this.onAssign,
+    this.onDrop,
   });
 
   @override
@@ -811,29 +841,44 @@ class _SubstitutionCard extends StatelessWidget {
               ),
             ),
             if (onAssign != null)
-              GestureDetector(
-                onTap: onAssign,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: isAssigned ? theme.surfaceContainerHighest : theme.primary,
-                    borderRadius: BorderRadius.circular(9999),
-                    border: isAssigned 
-                      ? Border.all(color: theme.outlineVariant)
-                      : null,
-                  ),
-                  child: Text(
-                    isAssigned ? 'REASSIGN' : 'ASSIGN',
-                    style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                      color: isAssigned ? theme.onSurface : theme.onPrimary,
+              DragTarget<Teacher>(
+                onWillAccept: (data) => data != null,
+                onAccept: (teacher) {
+                  if (onDrop != null) onDrop!(teacher);
+                },
+                builder: (ctx, candidateData, rejectedData) {
+                  final isHovering = candidateData.isNotEmpty;
+                  return GestureDetector(
+                    onTap: onAssign,
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: isHovering 
+                          ? theme.primary.withValues(alpha: 0.8)
+                          : (isAssigned ? theme.surfaceContainerHighest : theme.primary),
+                        borderRadius: BorderRadius.circular(9999),
+                        border: isAssigned 
+                          ? Border.all(color: theme.outlineVariant)
+                          : null,
+                        boxShadow: isHovering ? [
+                          BoxShadow(color: theme.primary.withValues(alpha: 0.4), blurRadius: 12)
+                        ] : null,
+                      ),
+                      child: Text(
+                        isAssigned ? 'REASSIGN' : 'ASSIGN',
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          color: isAssigned ? theme.onSurface : theme.onPrimary,
+                        ),
+                      ),
                     ),
-                  ),
-                ),
+                  );
+                },
               ),
           ],
         ),
@@ -867,4 +912,116 @@ class _SubAppBarDelegate extends SliverPersistentHeaderDelegate {
   @override
   bool shouldRebuild(covariant SliverPersistentHeaderDelegate oldDelegate) =>
       true;
+}
+
+class _CandidateTray extends StatelessWidget {
+  final dynamic theme;
+  final List<Teacher> teachers;
+
+  const _CandidateTray({required this.theme, required this.teachers});
+
+  @override
+  Widget build(BuildContext context) {
+    // Show only a subset of teachers as "Ready to Substitute"
+    final candidates = teachers.take(10).toList();
+
+    return Container(
+      height: 90,
+      margin: const EdgeInsets.fromLTRB(24, 0, 0, 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'AVAILABLE CANDIDATES',
+            style: TextStyle(
+              fontSize: 10,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1.5,
+              color: theme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Expanded(
+            child: ListView.builder(
+              scrollDirection: Axis.horizontal,
+              itemCount: candidates.length,
+              itemBuilder: (ctx, idx) {
+                final teacher = candidates[idx];
+                return Padding(
+                  padding: const EdgeInsets.only(right: 12),
+                  child: Draggable<Teacher>(
+                    data: teacher,
+                    feedback: Material(
+                      color: Colors.transparent,
+                      child: _CandidateChip(theme: theme, teacher: teacher, isDragging: true),
+                    ),
+                    childWhenDragging: Opacity(
+                      opacity: 0.3,
+                      child: _CandidateChip(theme: theme, teacher: teacher),
+                    ),
+                    child: _CandidateChip(theme: theme, teacher: teacher),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CandidateChip extends StatelessWidget {
+  final dynamic theme;
+  final Teacher teacher;
+  final bool isDragging;
+
+  const _CandidateChip({
+    required this.theme, 
+    required this.teacher, 
+    this.isDragging = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      decoration: BoxDecoration(
+        color: theme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: theme.outlineVariant.withValues(alpha: 0.3),
+        ),
+        boxShadow: isDragging ? [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.3),
+            blurRadius: 20,
+            offset: const Offset(0, 10),
+          )
+        ] : null,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          CircleAvatar(
+            radius: 10,
+            backgroundColor: theme.primary.withValues(alpha: 0.15),
+            child: Text(
+              teacher.name[0],
+              style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: theme.primary),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Text(
+            teacher.name,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: theme.onSurface,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

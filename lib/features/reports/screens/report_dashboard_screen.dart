@@ -106,10 +106,48 @@ class ReportDashboardScreen extends ConsumerWidget {
 
       if (context.mounted) Navigator.of(context).pop(); // Dismiss loading
 
-      await ref.read(reportServiceProvider).printPdf(
-            pdfBytes,
-            'substitution_report_${DateTime.now().toIso8601String()}.pdf',
-          );
+      // Show action choice: Print or Share
+      if (!context.mounted) return;
+      await showModalBottomSheet(
+        context: context,
+        backgroundColor: theme.surfaceContainer,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+        ),
+        builder: (ctx) => Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _ActionTile(
+                theme: theme,
+                icon: Icons.print_outlined,
+                label: 'Print Report',
+                onTap: () {
+                  Navigator.pop(ctx);
+                  ref.read(reportServiceProvider).printPdf(
+                    pdfBytes,
+                    'Substitution_Report.pdf',
+                  );
+                },
+              ),
+              const SizedBox(height: 16),
+              _ActionTile(
+                theme: theme,
+                icon: Icons.share_outlined,
+                label: 'Share to WhatsApp / Email',
+                onTap: () {
+                  Navigator.pop(ctx);
+                  ref.read(reportServiceProvider).shareReport(
+                    pdfBytes,
+                    'Substitution_Report',
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+      );
     } catch (e) {
       if (context.mounted) Navigator.of(context).pop();
       // Handle error
@@ -223,4 +261,36 @@ class _ReportAppBarDelegate extends SliverPersistentHeaderDelegate {
 
   @override
   bool shouldRebuild(covariant SliverPersistentHeaderDelegate oldDelegate) => true;
+}
+class _ActionTile extends StatelessWidget {
+  final dynamic theme;
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  const _ActionTile({required this.theme, required this.icon, required this.label, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: theme.background,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: theme.outlineVariant),
+        ),
+        child: Row(
+          children: [
+            Icon(icon, color: theme.primary),
+            const SizedBox(width: 16),
+            Text(label, style: TextStyle(fontWeight: FontWeight.w700, color: theme.onSurface)),
+            const Spacer(),
+            Icon(Icons.chevron_right, size: 16, color: theme.onSurfaceVariant),
+          ],
+        ),
+      ),
+    );
+  }
 }

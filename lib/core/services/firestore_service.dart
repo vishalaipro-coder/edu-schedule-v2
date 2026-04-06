@@ -158,6 +158,26 @@ class FirestoreService {
         .set(entry.toFirestore());
   }
 
+  /// Batch set multiple timetable entries for a specific schedule version.
+  Future<void> batchSetTimetableEntries(
+    String schoolId,
+    String scheduleId,
+    List<TimetableEntry> entries,
+  ) async {
+    final batch = _db.batch();
+    for (var entry in entries) {
+      final ref = _db
+          .collection('schools')
+          .doc(schoolId)
+          .collection('schedules')
+          .doc(scheduleId)
+          .collection('entries')
+          .doc(entry.id);
+      batch.set(ref, entry.toFirestore());
+    }
+    await batch.commit();
+  }
+
   /// Delete a timetable entry.
   Future<void> deleteTimetableEntry(String schoolId, String entryId) async {
     await _db
@@ -407,6 +427,61 @@ class FirestoreService {
   // ═══════════════════════════════════════════════════════════════
   // USERS
   // ═══════════════════════════════════════════════════════════════
+
+  // ═══════════════════════════════════════════════════════════════
+  // MULTI-TENANCY & INVITATIONS
+  // ═══════════════════════════════════════════════════════════════
+
+  /// Create a new named timetable version.
+  Future<void> createSchedule({
+    required String schoolId,
+    required String scheduleId,
+    required String name,
+  }) async {
+    final schedule = ScheduleVersion(
+      id: scheduleId,
+      name: name,
+      createdAt: DateTime.now(),
+      isActive: false,
+    );
+    
+    await _db
+        .collection('schools')
+        .doc(schoolId)
+        .collection('schedules')
+        .doc(scheduleId)
+        .set(schedule.toFirestore());
+  }
+
+  /// Resolve a unique 6-digit invite code to a School ID.
+  Future<String?> resolveInviteCode(String code) async {
+    final snap = await _db
+        .collection('invite_codes')
+        .where('code', isEqualTo: code.toUpperCase())
+        .where('active', isEqualTo: true)
+        .limit(1)
+        .get();
+        
+    if (snap.docs.isEmpty) return null;
+    return snap.docs.first.data()['schoolId'] as String?;
+  }
+
+  /// Join a school using a verified invite code.
+  Future<void> joinSchool(String uid, String schoolId, String role) async {
+    // 1. Update user document
+    await _db.collection('users').doc(uid).update({
+      'schoolId': schoolId,
+      'role': role,
+    });
+    
+    // 2. Add as a teacher/admin in the school's sub-collection for registry
+    // This is the referential link that 'hardens' the tenant membership.
+    await _db.collection('schools').doc(schoolId).collection('teachers').doc(uid).set({
+      'uid': uid,
+      'role': role,
+      'joinedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+  }
 
   /// Update FCM Token for a user
   Future<void> updateUserFcmToken(String uid, String token) async {

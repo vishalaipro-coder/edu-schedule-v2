@@ -910,7 +910,14 @@ class _TimetableAppBarDelegate extends SliverPersistentHeaderDelegate {
     return GlassAppBar(
       title: 'Timetable',
       leadingIcon: Icons.calendar_view_week,
-      actions: [const NotificationBell()],
+      actions: [
+        IconButton(
+          icon: Icon(Icons.auto_awesome, color: theme.primary),
+          onPressed: () => context.push(AppRoutes.vision),
+          tooltip: 'AI Scan Timetable',
+        ),
+        const NotificationBell(),
+      ],
     );
   }
 

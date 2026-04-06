@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/theme_extensions.dart';
 import '../../../shared/widgets/glass_app_bar.dart';
 import '../../../shared/models/models.dart';
+import '../../../app_router.dart';
 import '../providers/faculty_providers.dart';
+import 'package:go_router/go_router.dart';
 import '../widgets/faculty_form_modal.dart';
 
 /// Faculty Directory screen — now wired to live Firestore data.
@@ -653,7 +655,14 @@ class _FacultyAppBarDelegate extends SliverPersistentHeaderDelegate {
     return GlassAppBar(
       title: 'Faculty',
       leadingIcon: Icons.account_balance,
-      actions: [const NotificationBell()],
+      actions: [
+        IconButton(
+          onPressed: () => context.push(AppRoutes.facultyBulkImport),
+          icon: Icon(Icons.upload_file_outlined, color: theme.primary, size: 20),
+          tooltip: 'Bulk Import CSV',
+        ),
+        const NotificationBell(),
+      ],
     );
   }
 
