@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1019467157362",
+    "project_id": "eduschedule-flutter",
+    "storage_bucket": "eduschedule-flutter.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1019467157362:android:71d980553ffd2b905517eb",
+        "android_client_info": {
+          "package_name": "com.eduschedule.flutter"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB_hObvT70VPCbgaGd8bG13saUF8A0cugY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

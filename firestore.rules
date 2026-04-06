@@ -1,0 +1,93 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // ═══════════════════════════════════════════════════════════════
+    // CORE SECURITY FUNCTIONS
+    // ═══════════════════════════════════════════════════════════════
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+    
+    function isSchoolAdmin(schoolId) {
+      return isAuthenticated() && 
+             getUserData().schoolId == schoolId && 
+             getUserData().role == 'admin';
+    }
+    
+    function isSchoolMember(schoolId) {
+      return isAuthenticated() && 
+             getUserData().schoolId == schoolId;
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    // DATA COLLECTIONS
+    // ═══════════════════════════════════════════════════════════════
+
+    // ─── Users Collection ───
+    match /users/{userId} {
+      // Users can read only their own data or data belonging to their institution
+      allow read: if isAuthenticated() && (request.auth.uid == userId || getUserData().schoolId == resource.data.schoolId);
+      // New users can create their profile
+      allow create: if isAuthenticated() && request.auth.uid == userId;
+      // Users can only update their own profile
+      allow update: if isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // ─── Schools Collection ───
+    match /schools/{schoolId} {
+      // Basic school info is readable by its members
+      allow read: if isSchoolMember(schoolId);
+      // New schools can be created by any authenticated user (who then becomes admin)
+      allow create: if isAuthenticated();
+      // Core config can only be updated by the local school admin
+      allow update: if isSchoolAdmin(schoolId);
+      
+      // ─── Classes Sub-collection ───
+      match /classes/{classId} {
+        allow read: if isSchoolMember(schoolId);
+        allow write: if isSchoolAdmin(schoolId);
+      }
+      
+      // ─── Teachers Sub-collection ───
+      match /teachers/{teacherId} {
+        allow read: if isSchoolMember(schoolId);
+        allow write: if isSchoolAdmin(schoolId);
+      }
+      
+      // ─── Timetable Sub-collection ───
+      match /timetable/{entryId} {
+        allow read: if isSchoolMember(schoolId);
+        allow write: if isSchoolAdmin(schoolId);
+      }
+      
+      // ─── Leaves Sub-collection ───
+      match /leaves/{leaveId} {
+        allow read: if isSchoolMember(schoolId);
+        // Members (teachers) can submit leave; Admins can approve/reject them
+        allow create: if isSchoolMember(schoolId);
+        allow update, delete: if isSchoolAdmin(schoolId);
+      }
+      
+      // ─── Substitutions Sub-collection ───
+      match /substitutions/{subId} {
+        allow read: if isSchoolMember(schoolId);
+        // Only Admins can manage the substitution lifecycle
+        allow write: if isSchoolAdmin(schoolId);
+      }
+      
+      // ─── Audit Log Sub-collection ───
+      match /audit_log/{logId} {
+        allow read: if isSchoolMember(schoolId);
+        // Audit logs are system-generated and pushed by Admin actions
+        allow write: if isSchoolAdmin(schoolId);
+      }
+    }
+  }
+}

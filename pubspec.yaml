@@ -1,0 +1,88 @@
+name: edu_schedule_flutter
+description: "EduSchedule — Multi-tenant school timetable & substitution management"
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.11.4
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # Firebase
+  firebase_core: ^3.12.1
+  firebase_auth: ^5.5.1
+  cloud_firestore: ^5.6.6
+
+  # State Management
+  flutter_riverpod: ^2.6.1
+
+  # Navigation
+  go_router: ^14.8.1
+
+  # Design System
+  google_fonts: ^6.2.1
+
+  # Persistence & Preferences
+  shared_preferences: ^2.3.5
+  sqflite: ^2.4.2
+  path: ^1.9.1
+
+  # QR Code
+  qr_flutter: ^4.1.0
+
+  # Utilities
+  intl: ^0.19.0
+  uuid: ^4.5.1
+
+  # Icons
+  cupertino_icons: ^1.0.8
+  firebase_messaging: ^15.2.10
+  flutter_local_notifications: ^21.0.0
+  app_links: ^7.0.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.3
+  flutter_native_splash: ^2.4.6
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/images/
+    - assets/icon/
+
+  # We use google_fonts package for dynamic font loading,
+  # no need to bundle font files manually.
+
+# ─── App Icon Configuration ───
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/icon/app_icon.png"
+  adaptive_icon_background: "#1C1B1B"
+  adaptive_icon_foreground: "assets/icon/app_icon.png"
+  min_sdk_android: 21
+  web:
+    generate: true
+    image_path: "assets/icon/app_icon.png"
+    background_color: "#1C1B1B"
+    theme_color: "#1C1B1B"
+
+# ─── Splash Screen Configuration ───
+flutter_native_splash:
+  color: "#1C1B1B"
+  image: "assets/icon/app_icon.png"
+  image_dark: "assets/icon/app_icon.png"
+  color_dark: "#1C1B1B"
+  android: true
+  ios: true
+  web: true
+  android_12:
+    color: "#1C1B1B"
+    icon_background_color: "#1C1B1B"
+    image: "assets/icon/app_icon.png"
