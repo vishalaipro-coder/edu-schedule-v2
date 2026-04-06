@@ -13,6 +13,7 @@ import 'features/settings/screens/settings_screen.dart';
 import 'features/leaves/screens/leave_screen.dart';
 import 'features/class_detail/screens/class_detail_screen.dart';
 import 'features/audit/screens/audit_log_screen.dart';
+import 'features/reports/screens/report_dashboard_screen.dart';
 import 'shared/widgets/app_shell.dart';
 
 // ─── Route Names ───
@@ -24,6 +25,7 @@ class AppRoutes {
   static const timetable = '/timetable';
   static const substitution = '/substitution';
   static const faculty = '/faculty';
+  static const reports = '/reports';
   static const settings = '/settings';
   static const leaves = '/leaves';
   static const classDetail = '/class-detail';
@@ -81,6 +83,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             path: AppRoutes.faculty,
             pageBuilder: (context, state) =>
                 const NoTransitionPage(child: FacultyScreen()),
+          ),
+          GoRoute(
+            path: AppRoutes.reports,
+            pageBuilder: (context, state) =>
+                const NoTransitionPage(child: ReportDashboardScreen()),
           ),
           GoRoute(
             path: AppRoutes.settings,

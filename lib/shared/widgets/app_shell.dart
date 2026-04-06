@@ -38,6 +38,12 @@ class AppShell extends ConsumerWidget {
       route: AppRoutes.faculty,
     ),
     _NavTab(
+      icon: Icons.analytics_outlined,
+      filledIcon: Icons.analytics,
+      label: 'REPORTS',
+      route: AppRoutes.reports,
+    ),
+    _NavTab(
       icon: Icons.settings_outlined,
       filledIcon: Icons.settings,
       label: 'SETTINGS',
