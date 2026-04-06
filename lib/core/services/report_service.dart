@@ -129,13 +129,24 @@ class ReportService {
     return pdf.save();
   }
 
-  /// Share a report via native apps (WhatsApp, etc.)
-  Future<void> shareReport(Uint8List pdfBytes, String fileName) async {
-    final tempDir = await getTemporaryDirectory();
-    final file = File('${tempDir.path}/$fileName.pdf');
-    await file.writeAsBytes(pdfBytes);
+  /// Export the substitution report as a high-quality, crisp Image (PNG).
+  /// Uses a high DPI (300) to ensure text remains sharp on zoom.
+  Future<Uint8List> generateSubstitutionImage(Uint8List pdfBytes) async {
+    final images = await Printing.raster(pdfBytes, pages: [0], dpi: 300).toList();
+    if (images.isEmpty) throw Exception('Failed to rasterize PDF');
     
-    await Share.shareXFiles([XFile(file.path)], text: 'Daily Substitution Plan for Review.');
+    // Convert the first page to PNG
+    return images.first.toPng();
+  }
+
+  /// Share a report via native apps (WhatsApp, etc.)
+  Future<void> shareReport(Uint8List bytes, String fileName, {bool isImage = false}) async {
+    final tempDir = await getTemporaryDirectory();
+    final ext = isImage ? 'png' : 'pdf';
+    final file = File('${tempDir.path}/$fileName.$ext');
+    await file.writeAsBytes(bytes);
+    
+    await Share.shareXFiles([XFile(file.path)], text: 'Daily Substitution Plan.');
   }
 
   pw.Widget _tableHeader(String label, pw.Font font) {

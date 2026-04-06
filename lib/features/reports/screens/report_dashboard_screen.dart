@@ -142,6 +142,15 @@ class ReportDashboardScreen extends ConsumerWidget {
                     pdfBytes,
                     'Substitution_Report',
                   );
+              const SizedBox(height: 16),
+              _ActionTile(
+                theme: theme,
+                icon: Icons.image_outlined,
+                label: 'Share as High-Res Image',
+                onTap: () async {
+                  Navigator.pop(ctx);
+                  final imageBytes = await ref.read(reportServiceProvider).generateSubstitutionImage(pdfBytes);
+                  ref.read(reportServiceProvider).shareReport(imageBytes, 'Substitution_Routine', isImage: true);
                 },
               ),
             ],
